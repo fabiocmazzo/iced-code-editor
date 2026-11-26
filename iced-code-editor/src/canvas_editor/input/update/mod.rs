@@ -329,6 +329,7 @@ impl CodeEditor {
 }
 
 mod clipboard;
+pub(crate) mod column_select;
 mod deletion;
 mod dispatch;
 mod focus_ime;

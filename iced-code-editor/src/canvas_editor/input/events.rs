@@ -361,6 +361,16 @@ impl CodeEditor {
                         return Action::publish(Message::JumpClick(position));
                     }
 
+                    // Shift+Alt+press: column selection (VS Code).
+                    let modifiers = self.modifiers.get();
+                    if modifiers.alt() && modifiers.shift() && !self.vim_enabled
+                    {
+                        return Action::publish(Message::ColumnSelectStart(
+                            position,
+                        ))
+                        .and_capture();
+                    }
+
                     // Alt+Click: add a new cursor at the clicked position
                     if self.modifiers.get().alt() {
                         let message = if self.vim_enabled {
@@ -388,6 +398,20 @@ impl CodeEditor {
                         _ => Action::publish(Message::MouseClick(position)),
                     }
                 })
+            }
+            // Middle-button drag: column selection, as in VS Code.
+            mouse::Event::ButtonPressed(mouse::Button::Middle)
+                if !self.vim_enabled =>
+            {
+                cursor.position_in(bounds).map(|position| {
+                    Action::publish(Message::ColumnSelectStart(position))
+                        .and_capture()
+                })
+            }
+            mouse::Event::ButtonReleased(mouse::Button::Middle)
+                if self.is_dragging =>
+            {
+                Some(Action::publish(Message::MouseRelease).and_capture())
             }
             mouse::Event::ButtonPressed(mouse::Button::Right) => {
                 cursor.position_in(bounds).map(|position| {
@@ -1149,7 +1173,7 @@ mod tests {
         let editor = CodeEditor::new("one\ntwo", "txt");
         let cursor = cursor_at(30.0, 30.0);
         let events = [
-            mouse::Event::ButtonPressed(mouse::Button::Middle),
+            mouse::Event::ButtonReleased(mouse::Button::Middle),
             mouse::Event::ButtonReleased(mouse::Button::Right),
             mouse::Event::CursorEntered,
             mouse::Event::CursorLeft,

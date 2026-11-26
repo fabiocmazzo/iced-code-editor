@@ -150,8 +150,9 @@ fn clipboard_shortcut(
     None
 }
 
-/// Handles `Ctrl/Cmd+D` (select next occurrence) and `Ctrl+Alt+Up`/`Down`
-/// (add a cursor above/below the current one).
+/// Handles `Ctrl/Cmd+D` (select next occurrence), `Ctrl+Shift+Alt+arrows`
+/// (grow the column selection) and `Ctrl+Alt+Up`/`Down` (add a cursor
+/// above/below the current one).
 fn multi_cursor_shortcut(
     key: &keyboard::Key,
     modified_key: &keyboard::Key,
@@ -161,6 +162,30 @@ fn multi_cursor_shortcut(
         return Some(
             Action::publish(Message::SelectNextOccurrence).and_capture(),
         );
+    }
+
+    if modifiers.control() && modifiers.alt() && modifiers.shift() {
+        let step = match key {
+            keyboard::Key::Named(keyboard::key::Named::ArrowUp) => {
+                Some((-1, 0))
+            }
+            keyboard::Key::Named(keyboard::key::Named::ArrowDown) => {
+                Some((1, 0))
+            }
+            keyboard::Key::Named(keyboard::key::Named::ArrowLeft) => {
+                Some((0, -1))
+            }
+            keyboard::Key::Named(keyboard::key::Named::ArrowRight) => {
+                Some((0, 1))
+            }
+            _ => None,
+        };
+        if let Some((lines, columns)) = step {
+            return Some(
+                Action::publish(Message::ExtendColumnSelection(lines, columns))
+                    .and_capture(),
+            );
+        }
     }
 
     if modifiers.control()

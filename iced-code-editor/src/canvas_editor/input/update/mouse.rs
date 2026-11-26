@@ -27,7 +27,7 @@ impl CodeEditor {
     /// lock that [`Message::CanvasFocusLost`] sets; without that, an editor
     /// that lost focus to an outside click would ignore every key after the
     /// user clicked back into it.
-    fn take_focus_from_click(&mut self) {
+    pub(super) fn take_focus_from_click(&mut self) {
         self.request_focus();
         self.has_canvas_focus = true;
         self.focus_locked = false;
@@ -56,6 +56,7 @@ impl CodeEditor {
         // Regular click collapses any multi-cursor state to a single cursor
         // positioned at the click location.
         self.cursors.remove_all_but_primary();
+        self.column_selection = None;
 
         self.handle_mouse_click(point);
         self.reset_cursor_blink();
@@ -120,6 +121,9 @@ impl CodeEditor {
         if self.is_dragging {
             self.drag_viewport_point =
                 Some(iced::Point::new(point.x, point.y - self.viewport_scroll));
+            if self.drag_column_selection(point) {
+                return Task::none();
+            }
             let before_pos = self.cursors.primary_position();
             self.extend_drag_selection();
             if self.cursors.primary_position() != before_pos {
@@ -220,6 +224,9 @@ impl CodeEditor {
     /// A `Task<Message>` (currently Task::none() as no scrolling is needed)
     pub(crate) fn handle_mouse_release_msg(&mut self) -> Task<Message> {
         self.is_dragging = false;
+        if let Some(selection) = self.column_selection.as_mut() {
+            selection.dragging = false;
+        }
         self.drag_viewport_point = None;
         if self.vim_enabled {
             if self.cursors.primary().has_selection() {

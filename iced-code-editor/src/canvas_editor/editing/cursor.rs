@@ -788,6 +788,9 @@ impl CodeEditor {
     ///
     /// Reuses `calculate_cursor_from_point` to compute the position and update selection end.
     pub(crate) fn handle_mouse_drag(&mut self, point: Point) {
+        if self.drag_column_selection(point) {
+            return;
+        }
         if let Some(pos) = self.calculate_cursor_from_point(point) {
             self.cursors.primary_mut().position = pos;
         }

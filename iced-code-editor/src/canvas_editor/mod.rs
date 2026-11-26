@@ -88,7 +88,7 @@ mod diagnostics;
 mod editing;
 pub(crate) mod features;
 mod focus;
-mod input;
+pub(crate) mod input;
 pub mod lsp;
 mod metrics;
 mod range_style;
@@ -160,6 +160,11 @@ pub struct CodeEditor {
     /// Mouse is currently dragging for selection
     pub(crate) is_dragging: bool,
     pub(crate) drag_viewport_point: Option<iced::Point>,
+    /// The rectangle of the current column selection, if any.
+    pub(crate) column_selection:
+        Option<input::update::column_select::ColumnSelection>,
+    /// Screen x kept by `Ctrl+Alt+Up`/`Down`, with the cursor it added.
+    pub(crate) vertical_goal: Option<(f32, (usize, usize))>,
     /// Cached geometry for the "content" layer.
     ///
     /// This layer includes expensive-to-build, mostly static visuals such as:
@@ -591,6 +596,14 @@ pub enum Message {
     /// caret when nothing is selected) to the given canvas position. Focus and
     /// drag tracking behave as for [`Message::MouseClick`].
     ShiftClick(iced::Point),
+    /// Shift+Alt+press or a middle-button press: start a column (box)
+    /// selection at the given canvas position; dragging grows the rectangle,
+    /// one cursor per line.
+    ColumnSelectStart(iced::Point),
+    /// Ctrl+Shift+Alt+arrows: grow or shrink the column selection by the
+    /// given number of lines and columns (from the primary cursor when
+    /// there is none).
+    ExtendColumnSelection(i8, i8),
     /// Ctrl+Alt+Up: add a cursor on the line above the primary cursor
     AddCursorAbove,
     /// Ctrl+Alt+Down: add a cursor on the line below the primary cursor
@@ -752,6 +765,8 @@ impl CodeEditor {
             cursor_visible: true,
             is_dragging: false,
             drag_viewport_point: None,
+            column_selection: None,
+            vertical_goal: None,
             content_cache: canvas::Cache::default(),
             overlay_cache: canvas::Cache::default(),
             scrollable_id: Id::unique(),
@@ -935,6 +950,8 @@ impl CodeEditor {
         self.vim_state.reset();
         self.horizontal_scroll_offset = 0.0;
         self.is_dragging = false;
+        self.column_selection = None;
+        self.vertical_goal = None;
         self.viewport_scroll = 0.0;
         self.history = CommandHistory::new(100);
         self.is_grouping = false;

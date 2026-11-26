@@ -41,15 +41,12 @@ impl CodeEditor {
         if self.vim_enabled {
             return Task::none();
         }
-        let (line, col) = self.cursors.primary_position();
+        let (line, _) = self.cursors.primary_position();
         if line == 0 {
             return Task::none();
         }
-        let new_line = line - 1;
-        let new_col = col.min(self.buffer.line_len(new_line));
-        self.cursors.add_cursor((new_line, new_col));
-        self.overlay_cache.clear();
-        self.reset_cursor_blink();
+        let goal = self.vertical_goal_x();
+        self.add_cursor_at_goal(line - 1, goal);
         Task::none()
     }
 
@@ -63,16 +60,13 @@ impl CodeEditor {
         if self.vim_enabled {
             return Task::none();
         }
-        let (line, col) = self.cursors.primary_position();
+        let (line, _) = self.cursors.primary_position();
         let last_line = self.buffer.line_count().saturating_sub(1);
         if line >= last_line {
             return Task::none();
         }
-        let new_line = line + 1;
-        let new_col = col.min(self.buffer.line_len(new_line));
-        self.cursors.add_cursor((new_line, new_col));
-        self.overlay_cache.clear();
-        self.reset_cursor_blink();
+        let goal = self.vertical_goal_x();
+        self.add_cursor_at_goal(line + 1, goal);
         Task::none()
     }
 

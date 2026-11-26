@@ -233,6 +233,12 @@ impl CodeEditor {
             // Multi-cursor operations
             Message::AltClick(point) => self.handle_alt_click_msg(*point),
             Message::ShiftClick(point) => self.handle_shift_click_msg(*point),
+            Message::ColumnSelectStart(point) => {
+                self.handle_column_select_start_msg(*point)
+            }
+            Message::ExtendColumnSelection(lines, columns) => {
+                self.handle_extend_column_selection_msg(*lines, *columns)
+            }
             Message::AddCursorAbove => self.handle_add_cursor_above_msg(),
             Message::AddCursorBelow => self.handle_add_cursor_below_msg(),
             Message::SelectNextOccurrence => {

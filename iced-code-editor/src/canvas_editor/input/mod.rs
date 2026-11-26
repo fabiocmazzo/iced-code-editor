@@ -6,4 +6,4 @@
 mod events;
 pub(crate) mod ime_requester;
 mod shortcuts;
-mod update;
+pub(crate) mod update;
